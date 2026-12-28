@@ -51,6 +51,8 @@ python 1_generate_dataset.py --num_samples 100
 ```
 
 - `--num_samples` で生成件数を指定（デフォルト 100、本番用に 500〜1000 推奨）
+- `--workers` で並列実行するワーカー数を指定（デフォルト 5、推奨 5〜8）
+  例: `python 1_generate_dataset.py --num_samples 500 --workers 8`
 - `dataset_sft.jsonl` と `dataset_dpo.jsonl` が生成されます
 
 ### ステップ2: SFT 学習
