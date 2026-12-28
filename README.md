@@ -7,8 +7,10 @@ OpenAI 互換 API + Unsloth + Hugging Face TRL を用いた、知ったかぶり
 | ファイル | 説明 |
 |---|---|
 | `1_generate_dataset.py` | 合成データセット自動生成（SFT用・DPO用） |
-| `2_train_sft.py` | SFT（教師あり微調整）、LoRAアダプタ保存 |
-| `3_train_dpo.py` | DPO（強化学習・選好最適化）、最終モデル・GGUF出力 |
+| `2_train_sft.py` | SFT（教師あり微調整）、LoRAアダプタ保存（Unsloth / CUDA） |
+| `3_train_dpo.py` | DPO（強化学習・選好最適化）、最終モデル・GGUF出力（Unsloth / CUDA） |
+| `4_train_sft_mlx.py` | SFT（mlx-lm / Apple Silicon）、LoRAアダプタ保存 |
+| `5_train_dpo_mlx.py` | DPO（mlx-lm / Apple Silicon）、LoRAアダプタ保存 |
 | `inference.py` | 学習済みモデルの対話テスト |
 | `requirements.txt` | 必要ライブラリ一覧 |
 | `.env.example` | 環境変数テンプレート |
@@ -75,14 +77,71 @@ GGUF ファイルも出力したい場合は `--export_gguf` を指定:
 python 3_train_dpo.py --export_gguf
 ```
 
-### ステップ4: 推論テスト
+---
+
+### Apple Silicon (mlx-lm) で学習する場合
+
+Unsloth は CUDA 専用のため、Apple Silicon では `mlx-lm` を用いたスクリプトを使用します。
+`mlx-lm` は 4bit 量子化済みモデルをネイティブサポートし、16GB RAM の Mac でも
+`Qwen2.5-3B-Instruct-4bit` 級のモデルで学習可能です。
+
+依存ライブラリ:
 
 ```bash
-python inference.py
+pip install -r requirements.txt
 ```
 
-- `./outputs/final_dpo_lora` をロードし CLI で対話
-- `exit` または `quit` で終了
+#### ステップ2': SFT 学習 (mlx-lm)
+
+```bash
+python 4_train_sft_mlx.py
+```
+
+- `mlx-community/Qwen2.5-3B-Instruct-4bit` を 4bit 量子化でロードし LoRA 微調整
+- `./outputs/sft_mlx_lora/adapters.safetensors` にアダプタを保存
+
+モデルを変更する場合は `--model` オプションで指定:
+
+```bash
+python 4_train_sft_mlx.py --model mlx-community/Qwen2.5-1.5B-Instruct-4bit
+```
+
+主なオプション:
+- `--model`: 使用する mlx モデル（デフォルト `mlx-community/Qwen2.5-3B-Instruct-4bit`）
+- `--iters`: 学習イテレーション数（デフォルト 200）
+- `--batch-size`: バッチサイズ（デフォルト 1）
+
+#### ステップ3': DPO 学習 (mlx-lm)
+
+```bash
+python 5_train_dpo_mlx.py
+```
+
+- `./outputs/sft_mlx_lora` の SFT アダプタをベースに DPO 学習を実行
+- `./outputs/dpo_mlx_lora/adapters.safetensors` に最終アダプタを保存
+
+主なオプション:
+- `--model`: ベースモデル（デフォルト `mlx-community/Qwen2.5-3B-Instruct-4bit`）
+- `--beta`: DPO の beta パラメータ（デフォルト 0.1）
+
+#### ステップ4: 推論テスト
+
+`inference.py` は Unsloth 形式のアダプタを前提としているため、mlx-lm で学習した
+アダプタを使用する場合は、mlx-lm の `mlx_lm.lora.load` / `generate` を用いて
+`./outputs/dpo_mlx_lora/adapters.safetensors` をロードして推論してください。
+
+```bash
+python -c "
+from mlx_lm import load, generate
+from mlx_lm.lora import load_adapters
+
+model, tokenizer = load('mlx-community/Qwen2.5-3B-Instruct-4bit')
+model = load_adapters(model, './outputs/dpo_mlx_lora')
+print(generate(model, tokenizer, prompt='...', verbose=True))
+"
+```
+
+> **注意:** `.env` および生成された `*.jsonl` データセットは `.gitignore` によりGit管理から除外されます。コミット・プッシュしないでください。
 
 ## ライセンス
 
