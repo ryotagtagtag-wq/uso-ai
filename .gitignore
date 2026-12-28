@@ -1,0 +1,29 @@
+# Environment variables
+.env
+
+# Generated datasets (JSONL)
+*.jsonl
+
+# Outputs
+outputs/
+
+# Model artifacts
+*.gguf
+*.safetensors
+*.bin
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/

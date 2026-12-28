@@ -1,0 +1,11 @@
+python-dotenv>=1.0.0
+openai>=1.40.0
+unsloth[cu124-torch250]>=2024.10
+trl>=0.13.0
+datasets>=2.18.0
+transformers>=4.45.0
+accelerate>=0.30.0
+bitsandbytes>=0.43.0
+sentencepiece>=0.2.0
+tiktoken>=0.7.0
+tqdm>=4.66.0
